@@ -17,6 +17,11 @@ main() {
     println("提交任务时的总价 = ${pending.get()}")
     println("更新单价和数量后的总价 = ${total.evaluate(calculator)}")
 
+    let payable = CompiledExpression("max(0, price * count - discount)")
+    calculator.bind("discount", 100.0)
+    println("优惠超过总价时的应付金额 = ${payable.evaluate(calculator)}")
+    println("直角边为 3 和 4 的斜边长 = ${evaluate("sqrt(3^2 + 4^2)")}")
+
     try {
         println(calculator.evaluate("price / (count - 6)"))
     } catch (e: ExprException) {

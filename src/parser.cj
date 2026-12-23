@@ -20,6 +20,7 @@ class Parser {
         match (token.kind) {
             case End => return nodes
             case RightParen => throw ExprException("UNEXPECTED_CLOSE", token.at, "右括号没有对应的左括号")
+            case Comma => throw ExprException("UNEXPECTED_COMMA", token.at, "逗号只能用于分隔函数参数")
             case _ => throw ExprException("MISSING_OPERATOR", token.at, "两个操作数之间缺少运算符")
         }
     }
@@ -107,6 +108,57 @@ class Parser {
         operand
     }
 
+    private func openParen(depth: Int64): Position {
+        let opening = token.at
+        if (depth == maxParenthesisDepth) {
+            throw ExprException("NESTING_LIMIT", opening, "括号嵌套最多为 ${maxParenthesisDepth} 层")
+        }
+        advance()
+        opening
+    }
+
+    private func closeParen(opening: Position): Unit {
+        match (token.kind) {
+            case RightParen => advance()
+            case End => throw ExprException("MISSING_CLOSE", opening, "这个左括号缺少对应的右括号")
+            case Comma => throw ExprException("UNEXPECTED_COMMA", token.at, "逗号只能用于分隔函数参数")
+            case _ => throw ExprException("MISSING_OPERATOR", token.at, "括号内的操作数之间缺少运算符")
+        }
+    }
+
+    private func functionCall(name: String, at: Position, depth: Int64): Int64 {
+        let builtin = match (name) {
+            case "abs" => Absolute
+            case "sqrt" => SquareRoot
+            case "min" => Minimum
+            case "max" => Maximum
+            case _ => throw ExprException("UNKNOWN_FUNCTION", at, "未知函数“${name}”")
+        }
+        let opening = openParen(depth)
+        let args = ArrayList<Int64>()
+        match (token.kind) {
+            case RightParen => ()
+            case _ =>
+                args.add(sum(depth + 1))
+                while (let Comma <- token.kind) {
+                    advance()
+                    args.add(sum(depth + 1))
+                }
+        }
+        closeParen(opening)
+        match (builtin) {
+            case Absolute | SquareRoot =>
+                if (args.size != 1) {
+                    throw ExprException("INVALID_ARITY", at, "${name} 需要 1 个参数，实际收到 ${args.size} 个")
+                }
+            case Minimum | Maximum =>
+                if (args.size < 2) {
+                    throw ExprException("INVALID_ARITY", at, "${name} 至少需要 2 个参数，实际收到 ${args.size} 个")
+                }
+        }
+        addNode(Call(builtin, args.toArray(), at))
+    }
+
     private func primary(depth: Int64): Int64 {
         let at = token.at
         match (token.kind) {
@@ -115,20 +167,14 @@ class Parser {
                 return addNode(Literal(value))
             case Name(name) =>
                 advance()
+                if (let LeftParen <- token.kind) { return functionCall(name, at, depth) }
                 return addNode(Variable(name, at))
             case LeftParen =>
-                if (depth == maxParenthesisDepth) {
-                    throw ExprException("NESTING_LIMIT", at, "括号嵌套最多为 ${maxParenthesisDepth} 层")
-                }
-                advance()
+                let opening = openParen(depth)
                 let child = sum(depth + 1)
-                match (token.kind) {
-                    case RightParen => advance()
-                    case End => throw ExprException("MISSING_CLOSE", at, "这个左括号缺少对应的右括号")
-                    case _ => throw ExprException("MISSING_OPERATOR", token.at, "括号内的操作数之间缺少运算符")
-                }
+                closeParen(opening)
                 return child
-            case _ => throw ExprException("EXPECTED_OPERAND", at, "此处需要数字、变量或括号表达式")
+            case _ => throw ExprException("EXPECTED_OPERAND", at, "此处需要数字、变量、函数调用或括号表达式")
         }
     }
 }

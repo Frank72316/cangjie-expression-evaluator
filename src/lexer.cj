@@ -3,7 +3,7 @@ package cjexpr
 import std.convert.*
 
 enum TokenKind {
-    Number(Float64) | Name(String) | Infix(BinaryOp) | LeftParen | RightParen | End
+    Number(Float64) | Name(String) | Infix(BinaryOp) | LeftParen | RightParen | Comma | End
 }
 
 struct Token {
@@ -123,6 +123,7 @@ class Lexer <: TokenSource {
             case r'^' => Infix(Power)
             case r'(' => LeftParen
             case r')' => RightParen
+            case r',' => Comma
             case _ => throw ExprException("INVALID_CHARACTER", at, "无法识别字符“${ch}”")
         }
         Token(kind, at)
