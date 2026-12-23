@@ -3,6 +3,33 @@ package cjexpr
 import std.collection.ArrayList
 import std.collection.HashMap
 import std.collection.HashSet
+import std.math.{abs, sqrt}
+
+private func callValue(builtin: Builtin, args: Array<Int64>, values: Array<Float64>, at: Position): Float64 {
+    let first = values[args[0]]
+    match (builtin) {
+        case Absolute => abs(first)
+        case SquareRoot =>
+            if (first < 0.0) {
+                throw ExprException("SQRT_DOMAIN", at, "平方根的参数不能为负数")
+            }
+            sqrt(first)
+        case Minimum =>
+            var result = first
+            for (i in 1..args.size) {
+                let value = values[args[i]]
+                if (value < result) { result = value }
+            }
+            result
+        case Maximum =>
+            var result = first
+            for (i in 1..args.size) {
+                let value = values[args[i]]
+                if (value > result) { result = value }
+            }
+            result
+    }
+}
 
 private func binaryValue(op: BinaryOp, left: Float64, right: Float64, at: Position): Float64 {
     let result = match (op) {
@@ -78,6 +105,7 @@ public class CompiledExpression {
                 }
                 case Negate(child) => -values[child]
                 case Binary(op, left, right, at) => binaryValue(op, values[left], values[right], at)
+                case Call(builtin, args, at) => callValue(builtin, args, values, at)
             }
         }
         values[nodes.size - 1]

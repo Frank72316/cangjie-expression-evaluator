@@ -1,5 +1,11 @@
 # 变更记录
 
+## v0.6.0
+
+- 新增 `abs`、`sqrt`、`min` 和 `max`。支持嵌套调用、变量、预编译与异步求值。`min` 和 `max` 可接收两个或更多参数。
+- 名称后接左括号按函数调用解析。例如 `sin(1)` 的诊断由左括号处的 `MISSING_OPERATOR` 改为函数名处的 `UNKNOWN_FUNCTION`。同名变量仍可单独使用。
+- 新增 `INVALID_ARITY`、`UNEXPECTED_COMMA` 和 `SQRT_DOMAIN` 诊断。新增 17 个回归用例，总计 134 个。
+
 ## v0.5.0
 
 - 新增 `CompiledExpression.variableNames()`，按源文本中第一次出现的顺序返回去重的变量名。

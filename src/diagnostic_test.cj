@@ -138,8 +138,8 @@ class DiagnosticTests {
     }
 
     @TestCase
-    func functionCall() {
-        checkError("sin(1)", "MISSING_OPERATOR", 1, 4)
+    func unknownFunction() {
+        checkError("sin(1)", "UNKNOWN_FUNCTION", 1, 1)
     }
 
     @TestCase
